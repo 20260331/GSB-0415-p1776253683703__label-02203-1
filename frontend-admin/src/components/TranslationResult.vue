@@ -32,7 +32,20 @@
           </div>
         </div>
         <div class="word-actions">
-          <el-tooltip content="收藏到生词本">
+          <div v-if="isFavorited" class="status-section">
+            <el-select 
+              v-model="currentLearningStatus" 
+              size="small"
+              placeholder="学习状态"
+              @change="handleStatusChange"
+              class="status-select"
+            >
+              <el-option :label="store.LEARNING_STATUS_TEXT[store.LEARNING_STATUS.NOT_MASTERED]" :value="store.LEARNING_STATUS.NOT_MASTERED" />
+              <el-option :label="store.LEARNING_STATUS_TEXT[store.LEARNING_STATUS.LEARNING]" :value="store.LEARNING_STATUS.LEARNING" />
+              <el-option :label="store.LEARNING_STATUS_TEXT[store.LEARNING_STATUS.MASTERED]" :value="store.LEARNING_STATUS.MASTERED" />
+            </el-select>
+          </div>
+          <el-tooltip :content="isFavorited ? '从生词本移除' : '收藏到生词本'">
             <el-button 
               :type="isFavorited ? 'warning' : 'default'"
               circle
@@ -42,6 +55,14 @@
             </el-button>
           </el-tooltip>
         </div>
+      </div>
+
+      <!-- 收藏和状态提示 -->
+      <div v-if="isFavorited" class="status-feedback">
+        <el-tag :type="getStatusTagType(currentLearningStatus)" size="small">
+          <el-icon><StarFilled /></el-icon>
+          已收藏 · {{ store.LEARNING_STATUS_TEXT[currentLearningStatus] }}
+        </el-tag>
       </div>
 
       <!-- 区块1：音标（仅英文单词显示） -->
@@ -205,6 +226,14 @@ import { useSpeech } from '@/composables/useSpeech'
 const store = useDictionaryStore()
 const speech = useSpeech()
 
+// 当前学习状态 - 直接从 store 计算获取，响应式同步
+const currentLearningStatus = computed(() => {
+  if (store.searchResult?.word) {
+    return store.getLearningStatus(store.searchResult.word)
+  }
+  return null
+})
+
 // 是否有音标
 const hasPhonetic = computed(() => {
   return store.searchResult?.phoneticUK || store.searchResult?.phoneticUS
@@ -229,6 +258,28 @@ const groupedDefinitions = computed(() => {
 const isFavorited = computed(() => {
   return store.searchResult && store.isFavorite(store.searchResult.word)
 })
+
+// 获取状态标签类型
+const getStatusTagType = (status) => {
+  switch (status) {
+    case store.LEARNING_STATUS.NOT_MASTERED:
+      return 'danger'
+    case store.LEARNING_STATUS.LEARNING:
+      return 'warning'
+    case store.LEARNING_STATUS.MASTERED:
+      return 'success'
+    default:
+      return 'info'
+  }
+}
+
+// 学习状态变化
+const handleStatusChange = (status) => {
+  if (store.searchResult?.word) {
+    store.updateLearningStatus(store.searchResult.word, status)
+    ElMessage.success('学习状态已更新')
+  }
+}
 
 // 切换收藏
 const toggleFavorite = () => {
@@ -264,44 +315,66 @@ const searchWord = (word) => {
   }
 
   .result-card {
-    .result-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      padding-bottom: var(--spacing-md);
-      border-bottom: 2px solid var(--primary-color);
-      margin-bottom: var(--spacing-lg);
+      .result-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding-bottom: var(--spacing-md);
+        border-bottom: 2px solid var(--primary-color);
+        margin-bottom: var(--spacing-md);
 
-      .word-info {
-        .word-title {
+        .word-info {
+          .word-title {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+
+            .word-text {
+              font-size: 32px;
+              font-weight: 700;
+              color: var(--primary-color);
+            }
+
+            .word-speak-btn {
+              flex-shrink: 0;
+            }
+          }
+
+          .pinyin {
+            color: var(--text-secondary);
+            font-size: 16px;
+            margin-top: var(--spacing-xs);
+            margin-bottom: var(--spacing-xs);
+          }
+
+          .translations {
+            color: var(--text-regular);
+            font-size: 18px;
+          }
+        }
+
+        .word-actions {
           display: flex;
           align-items: center;
           gap: var(--spacing-sm);
 
-          .word-text {
-            font-size: 32px;
-            font-weight: 700;
-            color: var(--primary-color);
+          .status-section {
+            .status-select {
+              width: 100px;
+            }
           }
-
-          .word-speak-btn {
-            flex-shrink: 0;
-          }
-        }
-
-        .pinyin {
-          color: var(--text-secondary);
-          font-size: 16px;
-          margin-top: var(--spacing-xs);
-          margin-bottom: var(--spacing-xs);
-        }
-
-        .translations {
-          color: var(--text-regular);
-          font-size: 18px;
         }
       }
-    }
+
+      .status-feedback {
+        margin-bottom: var(--spacing-lg);
+
+        :deep(.el-tag) {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+        }
+      }
 
     // 通用区块样式
     .section-block {
