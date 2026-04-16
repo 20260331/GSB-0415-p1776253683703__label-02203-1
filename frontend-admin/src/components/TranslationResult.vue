@@ -41,6 +41,21 @@
               <el-icon><StarFilled v-if="isFavorited" /><Star v-else /></el-icon>
             </el-button>
           </el-tooltip>
+
+          <!-- 学习状态 -->
+          <el-tooltip v-if="isFavorited" :content="`当前状态：${learningStatus}，点击切换`">
+            <el-button 
+              :type="getStatusType(learningStatus)"
+              circle
+              @click="handleStatusChange"
+            >
+              <el-icon>
+                <Notebook v-if="learningStatus === '未掌握'" />
+                <Reading v-else-if="learningStatus === '学习中'" />
+                <Check v-else />
+              </el-icon>
+            </el-button>
+          </el-tooltip>
         </div>
       </div>
 
@@ -230,6 +245,12 @@ const isFavorited = computed(() => {
   return store.searchResult && store.isFavorite(store.searchResult.word)
 })
 
+// 当前单词的学习状态
+const learningStatus = computed(() => {
+  if (!store.searchResult) return '未掌握'
+  return store.getLearningStatus(store.searchResult.word) || '未掌握'
+})
+
 // 切换收藏
 const toggleFavorite = () => {
   if (!store.searchResult) return
@@ -252,6 +273,29 @@ const toggleFavorite = () => {
 // 搜索单词
 const searchWord = (word) => {
   store.search(word)
+}
+
+// 获取状态对应的按钮类型
+const getStatusType = (status) => {
+  const typeMap = {
+    '未掌握': 'danger',
+    '学习中': 'warning',
+    '已掌握': 'success'
+  }
+  return typeMap[status] || 'info'
+}
+
+// 切换学习状态
+const handleStatusChange = () => {
+  if (!store.searchResult) return
+  
+  const statusOrder = ['未掌握', '学习中', '已掌握']
+  const currentIndex = statusOrder.indexOf(learningStatus.value)
+  const nextIndex = (currentIndex + 1) % statusOrder.length
+  const nextStatus = statusOrder[nextIndex]
+  
+  store.updateLearningStatus(store.searchResult.word, nextStatus)
+  ElMessage.success(`状态已更新为：${nextStatus}`)
 }
 </script>
 
