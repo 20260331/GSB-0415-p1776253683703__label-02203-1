@@ -32,7 +32,33 @@
           </div>
         </div>
         <div class="word-actions">
-          <el-tooltip content="收藏到生词本">
+          <div v-if="isFavorited" class="learning-status-section">
+            <el-dropdown @command="handleStatusChange">
+              <el-button class="status-btn">
+                <el-tag 
+                  :type="getStatusType(currentLearningStatus)" 
+                  size="small"
+                  class="status-display-tag"
+                >
+                  {{ store.LEARNING_STATUS_LABELS[currentLearningStatus] }}
+                </el-tag>
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item :command="store.LEARNING_STATUS.NOT_MASTERED">
+                    未掌握
+                  </el-dropdown-item>
+                  <el-dropdown-item :command="store.LEARNING_STATUS.LEARNING">
+                    学习中
+                  </el-dropdown-item>
+                  <el-dropdown-item :command="store.LEARNING_STATUS.MASTERED">
+                    已掌握
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </div>
+          <el-tooltip :content="isFavorited ? '从生词本移除' : '收藏到生词本'">
             <el-button 
               :type="isFavorited ? 'warning' : 'default'"
               circle
@@ -229,6 +255,29 @@ const groupedDefinitions = computed(() => {
 const isFavorited = computed(() => {
   return store.searchResult && store.isFavorite(store.searchResult.word)
 })
+
+// 当前学习状态
+const currentLearningStatus = computed(() => {
+  if (!store.searchResult) return null
+  return store.getLearningStatus(store.searchResult.word)
+})
+
+// 获取状态对应的标签类型
+const getStatusType = (status) => {
+  const typeMap = {
+    [store.LEARNING_STATUS.NOT_MASTERED]: 'danger',
+    [store.LEARNING_STATUS.LEARNING]: 'warning',
+    [store.LEARNING_STATUS.MASTERED]: 'success'
+  }
+  return typeMap[status] || 'info'
+}
+
+// 修改学习状态
+const handleStatusChange = (status) => {
+  if (!store.searchResult) return
+  store.updateLearningStatus(store.searchResult.word, status)
+  ElMessage.success(`已更新为「${store.LEARNING_STATUS_LABELS[status]}」`)
+}
 
 // 切换收藏
 const toggleFavorite = () => {
