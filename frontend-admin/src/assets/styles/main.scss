@@ -1,0 +1,219 @@
+// 变量定义
+:root {
+  // 主色调
+  --primary-color: #409EFF;
+  --primary-light: #66b1ff;
+  --primary-dark: #3a8ee6;
+  
+  // 背景色
+  --bg-color: #f5f7fa;
+  --bg-card: #ffffff;
+  --bg-hover: #f0f2f5;
+  
+  // 文字颜色
+  --text-primary: #303133;
+  --text-regular: #606266;
+  --text-secondary: #909399;
+  --text-placeholder: #c0c4cc;
+  
+  // 边框
+  --border-color: #dcdfe6;
+  --border-light: #e4e7ed;
+  
+  // 阴影
+  --shadow-base: 0 2px 14px 0 rgba(0, 0, 0, 0.1);
+  --shadow-light: 0 2px 8px 0 rgba(0, 0, 0, 0.06);
+  
+  // 圆角
+  --radius-small: 4px;
+  --radius-base: 8px;
+  --radius-large: 14px;
+  
+  // 间距
+  --spacing-xs: 8px;
+  --spacing-sm: 14px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+}
+
+// 暗色主题
+[data-theme="dark"] {
+  // 主色调调暗
+  --primary-color: #3b82f6;
+  --primary-light: #60a5fa;
+  --primary-dark: #2563eb;
+  
+  --bg-color: #1a1a2e;
+  --bg-card: #16213e;
+  --bg-hover: #1f2b4a;
+  --bg-input: #0f172a;
+  --text-primary: #e4e4e7;
+  --text-regular: #a1a1aa;
+  --text-secondary: #9ca3af;
+  --text-placeholder: #6b7280;
+  --border-color: #3f3f46;
+  --border-light: #27272a;
+  --shadow-base: 0 2px 14px 0 rgba(0, 0, 0, 0.3);
+  --shadow-light: 0 2px 8px 0 rgba(0, 0, 0, 0.2);
+  
+  // Element Plus 深色覆盖
+  --el-bg-color: #16213e;
+  --el-fill-color-blank: #0f172a;
+  --el-text-color-primary: #e4e4e7;
+  --el-text-color-regular: #a1a1aa;
+  --el-border-color: #3f3f46;
+  --el-color-primary: #3b82f6;
+}
+
+// 全局样式重置
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+  font-size: 14px;
+  color: var(--text-primary);
+  background-color: var(--bg-color);
+  transition: background-color 0.3s, color 0.3s;
+}
+
+#app {
+  min-height: 100%;
+}
+
+// 滚动条样式
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-hover);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--text-placeholder);
+  border-radius: 3px;
+  
+  &:hover {
+    background: var(--text-secondary);
+  }
+}
+
+// 通用卡片样式
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius-base);
+  box-shadow: var(--shadow-light);
+  padding: var(--spacing-lg);
+  transition: all 0.3s;
+  
+  &:hover {
+    box-shadow: var(--shadow-base);
+  }
+}
+
+// 文字省略
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// 多行省略
+.ellipsis-2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+// 深色主题下 Element Plus 组件样式覆盖
+[data-theme="dark"] {
+  // 输入框
+  .el-input__wrapper {
+    background-color: #0f172a;
+    box-shadow: 0 0 0 1px var(--border-color) inset;
+  }
+  
+  .el-input__inner {
+    color: var(--text-primary);
+    
+    &::placeholder {
+      color: var(--text-placeholder);
+    }
+  }
+  
+  // 输入框聚焦
+  .el-input__wrapper.is-focus {
+    box-shadow: 0 0 0 1px var(--primary-color) inset;
+  }
+  
+  // 按钮
+  .el-button {
+    --el-button-bg-color: #1f2b4a;
+    --el-button-border-color: var(--border-color);
+    --el-button-text-color: var(--text-primary);
+    
+    &:hover {
+      --el-button-hover-bg-color: #2d3a5a;
+    }
+  }
+  
+  .el-button--primary {
+    --el-button-bg-color: var(--primary-color);
+    --el-button-border-color: var(--primary-color);
+    --el-button-text-color: #fff;
+  }
+  
+  // 输入框组合按钮
+  .el-input-group__append {
+    background-color: var(--primary-color) !important;
+    border-color: var(--primary-color) !important;
+  }
+  
+  // 标签
+  .el-tag {
+    --el-tag-bg-color: #1f2b4a;
+    --el-tag-border-color: var(--border-color);
+    --el-tag-text-color: var(--text-primary);
+  }
+  
+  .el-tag--primary {
+    --el-tag-bg-color: var(--primary-color);
+    --el-tag-text-color: #fff;
+  }
+  
+  // 骨架屏
+  .el-skeleton__item {
+    background: #374151 !important;
+  }
+  
+  .el-skeleton.is-animated .el-skeleton__item {
+    background: linear-gradient(90deg, #374151 25%, #4b5563 50%, #374151 75%) !important;
+    background-size: 400% 100% !important;
+  }
+  
+  // 空状态
+  .el-empty__description {
+    color: var(--text-secondary);
+  }
+  
+  // 提示框
+  .el-alert {
+    background-color: #1f2b4a;
+    border-color: var(--border-color);
+  }
+  
+  // 滚动条
+  .el-scrollbar__thumb {
+    background-color: #4b5563;
+  }
+}
