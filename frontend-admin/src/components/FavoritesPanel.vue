@@ -7,22 +7,52 @@
       </h3>
     </div>
 
+    <div class="filter-bar">
+      <el-radio-group v-model="statusFilter" size="small" @change="handleFilterChange">
+        <el-radio-button value="all">全部</el-radio-button>
+        <el-radio-button :value="store.LEARNING_STATUS.NOT_MASTERED">未掌握</el-radio-button>
+        <el-radio-button :value="store.LEARNING_STATUS.LEARNING">学习中</el-radio-button>
+        <el-radio-button :value="store.LEARNING_STATUS.MASTERED">已掌握</el-radio-button>
+      </el-radio-group>
+    </div>
+
     <div class="panel-content">
-      <el-scrollbar v-if="store.favorites.length > 0" max-height="300px">
+      <el-scrollbar v-if="store.filteredFavorites.length > 0" max-height="300px">
         <div class="favorites-list">
           <div 
-            v-for="(item, index) in store.favorites" 
+            v-for="(item, index) in store.filteredFavorites" 
             :key="item.word"
             class="favorite-item"
+            :class="`status-${item.learningStatus}`"
             @click="handleSearch(item.word)"
           >
             <div class="favorite-info">
-              <span class="favorite-word">{{ item.word }}</span>
+              <div class="favorite-word-row">
+                <span class="favorite-word">{{ item.word }}</span>
+                <el-tag 
+                  :type="getStatusTagType(item.learningStatus)" 
+                  size="small"
+                  class="status-tag"
+                >
+                  {{ store.LEARNING_STATUS_TEXT[item.learningStatus] }}
+                </el-tag>
+              </div>
               <span v-if="item.translations?.length" class="favorite-translation">
                 {{ item.translations.slice(0, 2).join('、') }}
               </span>
             </div>
             <div class="favorite-actions">
+              <el-select 
+                v-model="item.learningStatus" 
+                size="small"
+                placeholder="状态"
+                @change="(val) => handleStatusChange(item.word, val)"
+                class="status-select"
+              >
+                <el-option :label="store.LEARNING_STATUS_TEXT[store.LEARNING_STATUS.NOT_MASTERED]" :value="store.LEARNING_STATUS.NOT_MASTERED" />
+                <el-option :label="store.LEARNING_STATUS_TEXT[store.LEARNING_STATUS.LEARNING]" :value="store.LEARNING_STATUS.LEARNING" />
+                <el-option :label="store.LEARNING_STATUS_TEXT[store.LEARNING_STATUS.MASTERED]" :value="store.LEARNING_STATUS.MASTERED" />
+              </el-select>
               <el-tooltip content="发音">
                 <el-button 
                   text 
@@ -57,16 +87,16 @@
       </el-empty>
     </div>
 
-    <div v-if="store.favorites.length > 0" class="panel-footer">
+    <div v-if="store.filteredFavorites.length > 0" class="panel-footer">
       <p class="tip-text">
-        共收藏 {{ store.favorites.length }} 个单词
+        共 {{ store.filteredFavorites.length }} / {{ store.favorites.length }} 个单词
       </p>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useDictionaryStore } from '@/stores/dictionary'
 import { useSpeech } from '@/composables/useSpeech'
@@ -75,12 +105,43 @@ const store = useDictionaryStore()
 const speech = useSpeech()
 const speakingIndex = ref(-1)
 
+// 状态筛选
+const statusFilter = computed({
+  get: () => store.statusFilter,
+  set: (val) => store.setStatusFilter(val)
+})
+
 // 监听发音状态
 watch(() => speech.isSpeaking.value, (speaking) => {
   if (!speaking) {
     speakingIndex.value = -1
   }
 })
+
+// 获取状态标签类型
+const getStatusTagType = (status) => {
+  switch (status) {
+    case store.LEARNING_STATUS.NOT_MASTERED:
+      return 'danger'
+    case store.LEARNING_STATUS.LEARNING:
+      return 'warning'
+    case store.LEARNING_STATUS.MASTERED:
+      return 'success'
+    default:
+      return 'info'
+  }
+}
+
+// 筛选变化
+const handleFilterChange = () => {
+  // 状态已通过 computed setter 更新
+}
+
+// 状态变化
+const handleStatusChange = (word, status) => {
+  store.updateLearningStatus(word, status)
+  ElMessage.success('学习状态已更新')
+}
 
 // 搜索单词
 const handleSearch = (word) => {
@@ -127,6 +188,12 @@ const handleRemove = (word) => {
     }
   }
 
+  .filter-bar {
+    margin-bottom: var(--spacing-sm);
+    padding-bottom: var(--spacing-sm);
+    border-bottom: 1px solid var(--border-light);
+  }
+
   .panel-content {
     flex: 1;
     min-height: 150px;
@@ -142,9 +209,20 @@ const handleRemove = (word) => {
         transition: all 0.2s;
         border-left: 3px solid transparent;
 
+        &.status-not_mastered {
+          border-left-color: #f56c6c;
+        }
+
+        &.status-learning {
+          border-left-color: #e6a23c;
+        }
+
+        &.status-mastered {
+          border-left-color: #67c23a;
+        }
+
         &:hover {
           background: var(--bg-hover);
-          border-left-color: var(--primary-color);
 
           .favorite-actions {
             opacity: 1;
@@ -155,16 +233,31 @@ const handleRemove = (word) => {
           display: flex;
           flex-direction: column;
           gap: 2px;
+          flex: 1;
+          min-width: 0;
 
-          .favorite-word {
-            color: var(--text-primary);
-            font-size: 14px;
-            font-weight: 500;
+          .favorite-word-row {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+
+            .favorite-word {
+              color: var(--text-primary);
+              font-size: 14px;
+              font-weight: 500;
+            }
+
+            .status-tag {
+              flex-shrink: 0;
+            }
           }
 
           .favorite-translation {
             color: var(--text-secondary);
             font-size: 14px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
           }
         }
 
@@ -173,6 +266,12 @@ const handleRemove = (word) => {
           gap: var(--spacing-xs);
           opacity: 0;
           transition: opacity 0.2s;
+          flex-shrink: 0;
+          align-items: center;
+
+          .status-select {
+            width: 90px;
+          }
 
           .is-loading {
             animation: rotating 1s linear infinite;
