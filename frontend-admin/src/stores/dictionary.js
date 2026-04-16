@@ -15,6 +15,7 @@ export const useDictionaryStore = defineStore('dictionary', () => {
   const favorites = ref([])
   const theme = ref('light')
   const historyIndex = ref(-1)
+  const learningStatusFilter = ref('全部') // 学习状态筛选：全部、未掌握、学习中、已掌握
 
   // 最大历史记录数
   const MAX_HISTORY = 20
@@ -35,8 +36,14 @@ export const useDictionaryStore = defineStore('dictionary', () => {
       }
 
       if (savedFavorites) {
-        favorites.value = JSON.parse(savedFavorites)
-        logger.debug('加载收藏列表', { count: favorites.value.length }, 'STORE')
+        const parsedFavorites = JSON.parse(savedFavorites)
+        // 数据迁移：给旧的收藏数据补充learningStatus字段
+        favorites.value = parsedFavorites.map(item => ({
+          ...item,
+          learningStatus: item.learningStatus || '未掌握'
+        }))
+        saveFavorites() // 保存迁移后的数据
+        logger.debug('加载并迁移收藏列表', { count: favorites.value.length }, 'STORE')
       }
 
       if (savedTheme) {
@@ -171,7 +178,8 @@ export const useDictionaryStore = defineStore('dictionary', () => {
     if (!exists) {
       favorites.value.unshift({
         ...wordData,
-        addedAt: new Date().toISOString()
+        addedAt: new Date().toISOString(),
+        learningStatus: '未掌握' // 学习状态：未掌握、学习中、已掌握
       })
       saveFavorites()
       logger.action('添加收藏', { word: wordData.word })
@@ -195,6 +203,46 @@ export const useDictionaryStore = defineStore('dictionary', () => {
   const isFavorite = computed(() => {
     return (word) => favorites.value.some(f => f.word === word)
   })
+
+  // 获取单词的学习状态
+  const getLearningStatus = computed(() => {
+    return (word) => {
+      const favorite = favorites.value.find(f => f.word === word)
+      return favorite ? favorite.learningStatus : null
+    }
+  })
+
+  // 更新单词学习状态
+  const updateLearningStatus = (word, status) => {
+    const validStatuses = ['未掌握', '学习中', '已掌握']
+    if (!validStatuses.includes(status)) {
+      logger.error('无效的学习状态', { status }, 'STORE')
+      return false
+    }
+
+    const index = favorites.value.findIndex(f => f.word === word)
+    if (index > -1) {
+      favorites.value[index].learningStatus = status
+      saveFavorites()
+      logger.action('更新学习状态', { word, status }, 'STORE')
+      return true
+    }
+    logger.debug('单词不在收藏列表中', { word }, 'STORE')
+    return false
+  }
+
+  // 根据筛选条件过滤的收藏列表
+  const filteredFavorites = computed(() => {
+    if (learningStatusFilter.value === '全部') {
+      return favorites.value
+    }
+    return favorites.value.filter(f => f.learningStatus === learningStatusFilter.value)
+  })
+
+  // 设置学习状态筛选
+  const setLearningStatusFilter = (status) => {
+    learningStatusFilter.value = status
+  }
 
   // 切换主题
   const toggleTheme = () => {
@@ -251,8 +299,11 @@ export const useDictionaryStore = defineStore('dictionary', () => {
     favorites,
     theme,
     historyIndex,
+    learningStatusFilter,
     // 计算属性
     isFavorite,
+    getLearningStatus,
+    filteredFavorites,
     // 方法
     init,
     search,
@@ -263,6 +314,8 @@ export const useDictionaryStore = defineStore('dictionary', () => {
     removeFromHistory,
     addToFavorites,
     removeFromFavorites,
+    updateLearningStatus,
+    setLearningStatusFilter,
     toggleTheme,
     navigateHistory,
     resetHistoryIndex

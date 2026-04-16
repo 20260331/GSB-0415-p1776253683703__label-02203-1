@@ -5,19 +5,40 @@
         <el-icon><Star /></el-icon>
         生词本
       </h3>
+      <el-select 
+        v-model="selectedFilter" 
+        size="small" 
+        class="filter-select"
+        @change="handleFilterChange"
+      >
+        <el-option label="全部" value="全部" />
+        <el-option label="未掌握" value="未掌握" />
+        <el-option label="学习中" value="学习中" />
+        <el-option label="已掌握" value="已掌握" />
+      </el-select>
     </div>
 
     <div class="panel-content">
-      <el-scrollbar v-if="store.favorites.length > 0" max-height="300px">
+      <el-scrollbar v-if="store.filteredFavorites.length > 0" max-height="300px">
         <div class="favorites-list">
           <div 
-            v-for="(item, index) in store.favorites" 
+            v-for="(item, index) in store.filteredFavorites" 
             :key="item.word"
             class="favorite-item"
             @click="handleSearch(item.word)"
           >
             <div class="favorite-info">
-              <span class="favorite-word">{{ item.word }}</span>
+              <div class="favorite-word-row">
+                <span class="favorite-word">{{ item.word }}</span>
+                <el-tag 
+                  :type="getStatusType(item.learningStatus)" 
+                  size="small"
+                  class="status-tag"
+                  @click.stop="handleStatusChange(item.word, item.learningStatus)"
+                >
+                  {{ item.learningStatus }}
+                </el-tag>
+              </div>
               <span v-if="item.translations?.length" class="favorite-translation">
                 {{ item.translations.slice(0, 2).join('、') }}
               </span>
@@ -67,13 +88,14 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElDropdown, ElDropdownItem, ElDropdownMenu } from 'element-plus'
 import { useDictionaryStore } from '@/stores/dictionary'
 import { useSpeech } from '@/composables/useSpeech'
 
 const store = useDictionaryStore()
 const speech = useSpeech()
 const speakingIndex = ref(-1)
+const selectedFilter = ref(store.learningStatusFilter)
 
 // 监听发音状态
 watch(() => speech.isSpeaking.value, (speaking) => {
@@ -98,6 +120,32 @@ const handleRemove = (word) => {
   store.removeFromFavorites(word)
   ElMessage.success('已从生词本移除')
 }
+
+// 筛选变化
+const handleFilterChange = (value) => {
+  store.setLearningStatusFilter(value)
+}
+
+// 获取状态对应的标签类型
+const getStatusType = (status) => {
+  const typeMap = {
+    '未掌握': 'danger',
+    '学习中': 'warning',
+    '已掌握': 'success'
+  }
+  return typeMap[status] || 'info'
+}
+
+// 切换学习状态
+const handleStatusChange = (word, currentStatus) => {
+  const statusOrder = ['未掌握', '学习中', '已掌握']
+  const currentIndex = statusOrder.indexOf(currentStatus)
+  const nextIndex = (currentIndex + 1) % statusOrder.length
+  const nextStatus = statusOrder[nextIndex]
+  
+  store.updateLearningStatus(word, nextStatus)
+  ElMessage.success(`状态已更新为：${nextStatus}`)
+}
 </script>
 
 <style lang="scss" scoped>
@@ -112,6 +160,10 @@ const handleRemove = (word) => {
     padding-bottom: var(--spacing-sm);
     border-bottom: 1px solid var(--border-light);
     margin-bottom: var(--spacing-sm);
+
+    .filter-select {
+      width: 100px;
+    }
 
     .panel-title {
       display: flex;
@@ -152,14 +204,32 @@ const handleRemove = (word) => {
         }
 
         .favorite-info {
+          flex: 1;
+          overflow: hidden;
           display: flex;
           flex-direction: column;
           gap: 2px;
 
-          .favorite-word {
-            color: var(--text-primary);
-            font-size: 14px;
-            font-weight: 500;
+          .favorite-word-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+
+            .favorite-word {
+              color: var(--text-primary);
+              font-size: 14px;
+              font-weight: 500;
+            }
+
+            .status-tag {
+              cursor: pointer;
+              transition: all 0.2s;
+
+              &:hover {
+                opacity: 0.8;
+              }
+            }
           }
 
           .favorite-translation {
