@@ -7,22 +7,60 @@
       </h3>
     </div>
 
+    <div class="filter-bar">
+      <el-radio-group v-model="currentFilter" size="small" @change="handleFilterChange">
+        <el-radio-button value="all">全部</el-radio-button>
+        <el-radio-button :value="store.LEARNING_STATUS.NOT_MASTERED">未掌握</el-radio-button>
+        <el-radio-button :value="store.LEARNING_STATUS.LEARNING">学习中</el-radio-button>
+        <el-radio-button :value="store.LEARNING_STATUS.MASTERED">已掌握</el-radio-button>
+      </el-radio-group>
+    </div>
+
     <div class="panel-content">
-      <el-scrollbar v-if="store.favorites.length > 0" max-height="300px">
+      <el-scrollbar v-if="store.filteredFavorites.length > 0" max-height="300px">
         <div class="favorites-list">
           <div 
-            v-for="(item, index) in store.favorites" 
+            v-for="(item, index) in store.filteredFavorites" 
             :key="item.word"
             class="favorite-item"
             @click="handleSearch(item.word)"
           >
             <div class="favorite-info">
-              <span class="favorite-word">{{ item.word }}</span>
+              <div class="favorite-word-row">
+                <span class="favorite-word">{{ item.word }}</span>
+                <el-tag 
+                  :type="getStatusType(item.learningStatus)" 
+                  size="small"
+                  class="status-tag"
+                >
+                  {{ store.LEARNING_STATUS_LABELS[item.learningStatus] }}
+                </el-tag>
+              </div>
               <span v-if="item.translations?.length" class="favorite-translation">
                 {{ item.translations.slice(0, 2).join('、') }}
               </span>
             </div>
             <div class="favorite-actions">
+              <el-dropdown @command="(status) => handleStatusChange(item.word, status)">
+                <el-tooltip content="修改学习状态">
+                  <el-button text @click.stop>
+                    <el-icon><Edit /></el-icon>
+                  </el-button>
+                </el-tooltip>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item :command="store.LEARNING_STATUS.NOT_MASTERED">
+                      未掌握
+                    </el-dropdown-item>
+                    <el-dropdown-item :command="store.LEARNING_STATUS.LEARNING">
+                      学习中
+                    </el-dropdown-item>
+                    <el-dropdown-item :command="store.LEARNING_STATUS.MASTERED">
+                      已掌握
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
               <el-tooltip content="发音">
                 <el-button 
                   text 
@@ -60,13 +98,14 @@
     <div v-if="store.favorites.length > 0" class="panel-footer">
       <p class="tip-text">
         共收藏 {{ store.favorites.length }} 个单词
+        <span v-if="currentFilter !== 'all'">，当前筛选 {{ store.filteredFavorites.length }} 个</span>
       </p>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useDictionaryStore } from '@/stores/dictionary'
 import { useSpeech } from '@/composables/useSpeech'
@@ -75,12 +114,38 @@ const store = useDictionaryStore()
 const speech = useSpeech()
 const speakingIndex = ref(-1)
 
+const currentFilter = computed({
+  get: () => store.statusFilter,
+  set: (val) => store.setStatusFilter(val)
+})
+
 // 监听发音状态
 watch(() => speech.isSpeaking.value, (speaking) => {
   if (!speaking) {
     speakingIndex.value = -1
   }
 })
+
+// 获取状态对应的标签类型
+const getStatusType = (status) => {
+  const typeMap = {
+    [store.LEARNING_STATUS.NOT_MASTERED]: 'danger',
+    [store.LEARNING_STATUS.LEARNING]: 'warning',
+    [store.LEARNING_STATUS.MASTERED]: 'success'
+  }
+  return typeMap[status] || 'info'
+}
+
+// 筛选变化
+const handleFilterChange = (value) => {
+  store.setStatusFilter(value)
+}
+
+// 修改学习状态
+const handleStatusChange = (word, status) => {
+  store.updateLearningStatus(word, status)
+  ElMessage.success(`已更新为「${store.LEARNING_STATUS_LABELS[status]}」`)
+}
 
 // 搜索单词
 const handleSearch = (word) => {
@@ -127,6 +192,12 @@ const handleRemove = (word) => {
     }
   }
 
+  .filter-bar {
+    margin-bottom: var(--spacing-md);
+    display: flex;
+    justify-content: center;
+  }
+
   .panel-content {
     flex: 1;
     min-height: 150px;
@@ -156,10 +227,21 @@ const handleRemove = (word) => {
           flex-direction: column;
           gap: 2px;
 
-          .favorite-word {
-            color: var(--text-primary);
-            font-size: 14px;
-            font-weight: 500;
+          .favorite-word-row {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+
+            .favorite-word {
+              color: var(--text-primary);
+              font-size: 14px;
+              font-weight: 500;
+            }
+
+            .status-tag {
+              transform: scale(0.85);
+              transform-origin: left center;
+            }
           }
 
           .favorite-translation {
